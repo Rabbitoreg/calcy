@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calcy Game with Leaderboard Integration</title>
+    
+    <!-- Supabase CDN -->
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    
+    <!-- Calcy Game Components -->
+    <script src="supabase-config.js"></script>
+    <script src="leaderboard-service.js"></script>
+    <script src="calcy-game-complete.js"></script>
+</head>
+<body>
+    <div id="game-container">
+        <h1>Calcy Math Game with Leaderboard</h1>
+        
+        <!-- Game will be loaded here by Storyline -->
+        <div id="storyline-content">
+            <!-- Storyline content will be embedded here -->
+        </div>
+        
+        <!-- Leaderboard Display (Optional - for testing) -->
+        <div id="leaderboard-display" style="margin-top: 20px; padding: 20px; border: 1px solid #ccc; border-radius: 5px;">
+            <h3>Top 10 Leaderboard</h3>
+            <div id="leaderboard-list">
+                <!-- Leaderboard will be populated here -->
+            </div>
+            <button onclick="refreshLeaderboard()">Refresh Leaderboard</button>
+        </div>
+        
+        <!-- Test Controls (Optional - for development) -->
+        <div id="test-controls" style="margin-top: 20px; padding: 20px; border: 1px solid #ddd; border-radius: 5px; background-color: #f9f9f9;">
+            <h3>Test Controls</h3>
+            <div>
+                <label>Player Name: <input type="text" id="testPlayerName" value="TestPlayer" /></label>
+                <label>Score: <input type="number" id="testScore" value="500" /></label>
+                <button onclick="testSubmitScore()">Test Submit Score</button>
+            </div>
+            <div style="margin-top: 10px;">
+                <button onclick="testLeaderboardDisplay()">Test Leaderboard Display</button>
+                <button onclick="testGameCompletion()">Test Game Completion Flow</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Test functions for development
+        async function refreshLeaderboard() {
+            console.log('Refreshing leaderboard...');
+            try {
+                const result = await window.CalcyLeaderboard.getTopPlayers();
+                if (result.success) {
+                    displayLeaderboard(result.data);
+                } else {
+                    console.error('Failed to refresh leaderboard:', result.message);
+                }
+            } catch (error) {
+                console.error('Error refreshing leaderboard:', error);
+            }
+        }
+
+        function displayLeaderboard(players) {
+            const listElement = document.getElementById('leaderboard-list');
+            if (!listElement) return;
+
+            if (players.length === 0) {
+                listElement.innerHTML = '<p>No players yet!</p>';
+                return;
+            }
+
+            let html = '<ol>';
+            players.forEach((player, index) => {
+                html += `<li>${player.name}: ${player.score} points</li>`;
+            });
+            html += '</ol>';
+            
+            listElement.innerHTML = html;
+        }
+
+        async function testSubmitScore() {
+            const playerName = document.getElementById('testPlayerName').value;
+            const score = parseInt(document.getElementById('testScore').value);
+            
+            console.log(`Testing score submission: ${playerName} = ${score}`);
+            
+            try {
+                const result = await window.submitToLeaderboard(playerName, score);
+                console.log('Test submission result:', result);
+                alert(`Result: ${result.message}`);
+                
+                // Refresh leaderboard after submission
+                await refreshLeaderboard();
+            } catch (error) {
+                console.error('Test submission error:', error);
+                alert(`Error: ${error.message}`);
+            }
+        }
+
+        async function testLeaderboardDisplay() {
+            console.log('Testing leaderboard display update...');
+            
+            try {
+                const result = await window.updateLeaderboardDisplay();
+                console.log('Test leaderboard display result:', result);
+                alert(`Result: ${result.message}`);
+            } catch (error) {
+                console.error('Test leaderboard display error:', error);
+                alert(`Error: ${error.message}`);
+            }
+        }
+
+        async function testGameCompletion() {
+            const playerName = document.getElementById('testPlayerName').value;
+            const score = parseInt(document.getElementById('testScore').value);
+            
+            console.log(`Testing game completion flow: ${playerName} = ${score}`);
+            
+            try {
+                // Simulate setting Storyline variables
+                if (typeof sessionStorage !== 'undefined') {
+                    sessionStorage.setItem('SL_CalcyName', JSON.stringify(playerName));
+                    sessionStorage.setItem('SL_TotalScore', JSON.stringify(score));
+                }
+                
+                const result = await window.handleGameCompletion(playerName, score);
+                console.log('Test game completion result:', result);
+                alert(`Result: ${result.message}`);
+                
+                // Refresh leaderboard after completion
+                await refreshLeaderboard();
+            } catch (error) {
+                console.error('Test game completion error:', error);
+                alert(`Error: ${error.message}`);
+            }
+        }
+
+        // Initialize leaderboard display on page load
+        window.addEventListener('load', async () => {
+            console.log('Page loaded - initializing leaderboard display...');
+            
+            // Wait a moment for all scripts to load
+            setTimeout(async () => {
+                try {
+                    await refreshLeaderboard();
+                } catch (error) {
+                    console.log('Initial leaderboard load failed (expected if no database configured):', error);
+                }
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

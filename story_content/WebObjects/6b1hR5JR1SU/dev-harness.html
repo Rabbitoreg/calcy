@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calcy Game - Development Harness</title>
+    
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        .dev-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 20px;
+        }
+        
+        .game-area {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        .debug-panel {
+            background: rgba(0, 0, 0, 0.8);
+            color: #00ff00;
+            border-radius: 10px;
+            padding: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            height: fit-content;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        .game-title {
+            text-align: center;
+            font-size: 2.5em;
+            color: #4a5568;
+            margin: 0 0 20px 0;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 8px;
+            margin: 30px 0;
+            padding: 20px;
+            background: #f7fafc;
+            border-radius: 10px;
+            border: 2px solid #e2e8f0;
+        }
+        
+        .board-step {
+            width: 50px;
+            height: 50px;
+            border: 2px solid #cbd5e0;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            background: white;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .board-step.star-step {
+            background: #ffd700;
+            border-color: #f6ad55;
+        }
+        
+        .board-step.star-step::after {
+            content: '⭐';
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            font-size: 16px;
+        }
+        
+        .calcy-character {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: #4299e1;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+            z-index: 10;
+            transition: all 0.5s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+        
+        .dice-container {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .die {
+            width: 80px;
+            height: 80px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            font-weight: bold;
+            color: white;
+            background: #e53e3e;
+            border: 3px solid #c53030;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .die.dice-used {
+            background: #38a169;
+            border-color: #2f855a;
+        }
+        
+        .die img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        .controls {
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .expression-input {
+            font-size: 1.5em;
+            padding: 15px 20px;
+            border: 3px solid #cbd5e0;
+            border-radius: 10px;
+            width: 300px;
+            max-width: 90%;
+            text-align: center;
+            outline: none;
+            margin: 10px;
+        }
+        
+        .expression-input:focus {
+            border-color: #4299e1;
+            box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.1);
+        }
+        
+        .game-button {
+            padding: 12px 24px;
+            font-size: 1.1em;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 5px;
+            min-width: 120px;
+        }
+        
+        .btn-primary {
+            background: #4299e1;
+            color: white;
+        }
+        
+        .btn-primary:hover:not(:disabled) {
+            background: #3182ce;
+            transform: translateY(-1px);
+        }
+        
+        .btn-secondary {
+            background: #48bb78;
+            color: white;
+        }
+        
+        .btn-secondary:hover:not(:disabled) {
+            background: #38a169;
+            transform: translateY(-1px);
+        }
+        
+        .game-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .score-container {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        
+        .score-item {
+            text-align: center;
+            padding: 15px;
+            background: rgba(66, 153, 225, 0.1);
+            border-radius: 10px;
+            min-width: 100px;
+        }
+        
+        .score-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .score-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #2d3748;
+        }
+        
+        .validation-message {
+            text-align: center;
+            margin: 15px 0;
+            padding: 10px;
+            border-radius: 5px;
+            font-weight: bold;
+            min-height: 20px;
+        }
+        
+        .validation-error {
+            background: #fed7d7;
+            color: #c53030;
+            border: 1px solid #feb2b2;
+        }
+        
+        .validation-success {
+            background: #c6f6d5;
+            color: #2f855a;
+            border: 1px solid #9ae6b4;
+        }
+        
+        .debug-panel h3 {
+            color: #00ffff;
+            margin-top: 0;
+        }
+        
+        .debug-section {
+            margin-bottom: 15px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 10px;
+        }
+        
+        .debug-button {
+            background: #333;
+            color: #00ff00;
+            border: 1px solid #666;
+            padding: 5px 10px;
+            margin: 2px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 11px;
+        }
+        
+        .debug-button:hover {
+            background: #555;
+        }
+        
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="dev-container">
+        <div class="game-area">
+            <h1 class="game-title">🎲 Calcy Math Game</h1>
+            
+            <div class="round-display" data-model-id="round-display">Round 1 / 10</div>
+            
+            <!-- Dice Section -->
+            <div class="dice-container">
+                <div class="die" data-model-id="dice1" role="img" aria-label="Die 1">
+                    <img src="images/dieWhite1.png" alt="Die showing 1">
+                </div>
+                <div class="die" data-model-id="dice2" role="img" aria-label="Die 2">
+                    <img src="images/dieWhite1.png" alt="Die showing 1">
+                </div>
+                <div class="die" data-model-id="dice3" role="img" aria-label="Die 3" style="display: none;">
+                    <img src="images/dieWhite1.png" alt="Die showing 1">
+                </div>
+            </div>
+            
+            <!-- Game Board -->
+            <div class="game-board">
+                <!-- Generate 50 board steps -->
+                <div class="board-step" data-model-id="step-0" aria-label="Start position">0</div>
+                <div class="board-step" data-model-id="step-1" aria-label="Step 1">1</div>
+                <div class="board-step" data-model-id="step-2" aria-label="Step 2">2</div>
+                <div class="board-step" data-model-id="step-3" aria-label="Step 3">3</div>
+                <div class="board-step" data-model-id="step-4" aria-label="Step 4">4</div>
+                <div class="board-step star-step" data-model-id="step-5" aria-label="Step 5 - Star bonus">5</div>
+                <div class="board-step" data-model-id="step-6" aria-label="Step 6">6</div>
+                <div class="board-step" data-model-id="step-7" aria-label="Step 7">7</div>
+                <div class="board-step" data-model-id="step-8" aria-label="Step 8">8</div>
+                <div class="board-step" data-model-id="step-9" aria-label="Step 9">9</div>
+                <div class="board-step" data-model-id="step-10" aria-label="Step 10">10</div>
+                <div class="board-step" data-model-id="step-11" aria-label="Step 11">11</div>
+                <div class="board-step star-step" data-model-id="step-12" aria-label="Step 12 - Star bonus">12</div>
+                <div class="board-step" data-model-id="step-13" aria-label="Step 13">13</div>
+                <div class="board-step" data-model-id="step-14" aria-label="Step 14">14</div>
+                <div class="board-step" data-model-id="step-15" aria-label="Step 15">15</div>
+                <div class="board-step" data-model-id="step-16" aria-label="Step 16">16</div>
+                <div class="board-step" data-model-id="step-17" aria-label="Step 17">17</div>
+                <div class="board-step star-step" data-model-id="step-18" aria-label="Step 18 - Star bonus">18</div>
+                <div class="board-step" data-model-id="step-19" aria-label="Step 19">19</div>
+                <div class="board-step" data-model-id="step-20" aria-label="Step 20">20</div>
+                <div class="board-step" data-model-id="step-21" aria-label="Step 21">21</div>
+                <div class="board-step" data-model-id="step-22" aria-label="Step 22">22</div>
+                <div class="board-step" data-model-id="step-23" aria-label="Step 23">23</div>
+                <div class="board-step" data-model-id="step-24" aria-label="Step 24">24</div>
+                <div class="board-step star-step" data-model-id="step-25" aria-label="Step 25 - Star bonus">25</div>
+                <div class="board-step" data-model-id="step-26" aria-label="Step 26">26</div>
+                <div class="board-step" data-model-id="step-27" aria-label="Step 27">27</div>
+                <div class="board-step" data-model-id="step-28" aria-label="Step 28">28</div>
+                <div class="board-step" data-model-id="step-29" aria-label="Step 29">29</div>
+                <div class="board-step" data-model-id="step-30" aria-label="Step 30">30</div>
+                <div class="board-step star-step" data-model-id="step-31" aria-label="Step 31 - Star bonus">31</div>
+                <div class="board-step" data-model-id="step-32" aria-label="Step 32">32</div>
+                <div class="board-step" data-model-id="step-33" aria-label="Step 33">33</div>
+                <div class="board-step" data-model-id="step-34" aria-label="Step 34">34</div>
+                <div class="board-step" data-model-id="step-35" aria-label="Step 35">35</div>
+                <div class="board-step" data-model-id="step-36" aria-label="Step 36">36</div>
+                <div class="board-step" data-model-id="step-37" aria-label="Step 37">37</div>
+                <div class="board-step star-step" data-model-id="step-38" aria-label="Step 38 - Star bonus">38</div>
+                <div class="board-step" data-model-id="step-39" aria-label="Step 39">39</div>
+                <div class="board-step" data-model-id="step-40" aria-label="Step 40">40</div>
+                <div class="board-step" data-model-id="step-41" aria-label="Step 41">41</div>
+                <div class="board-step" data-model-id="step-42" aria-label="Step 42">42</div>
+                <div class="board-step" data-model-id="step-43" aria-label="Step 43">43</div>
+                <div class="board-step star-step" data-model-id="step-44" aria-label="Step 44 - Star bonus">44</div>
+                <div class="board-step" data-model-id="step-45" aria-label="Step 45">45</div>
+                <div class="board-step" data-model-id="step-46" aria-label="Step 46">46</div>
+                <div class="board-step" data-model-id="step-47" aria-label="Step 47">47</div>
+                <div class="board-step" data-model-id="step-48" aria-label="Step 48">48</div>
+                <div class="board-step" data-model-id="step-49" aria-label="Step 49">49</div>
+            </div>
+            
+            <!-- Calcy Character -->
+            <div class="calcy-character" data-model-id="calcy">🤖</div>
+            
+            <!-- Expression Input -->
+            <div class="controls">
+                <input 
+                    type="text" 
+                    class="expression-input" 
+                    data-model-id="expression-input"
+                    placeholder="Enter expression (e.g., 2 + 3)"
+                    aria-label="Enter math expression using dice values"
+                >
+                <br>
+                <button class="game-button btn-primary" data-model-id="roll-dice">🎲 Roll Dice</button>
+                <button class="game-button btn-secondary" data-model-id="submit-expression">➡️ Move Calcy</button>
+                <button class="game-button" onclick="restartGame()" style="background: #ed8936; color: white;">🔄 Restart</button>
+            </div>
+            
+            <!-- Validation Message -->
+            <div class="validation-message" data-model-id="validation-message" role="alert"></div>
+            
+            <!-- Score Display -->
+            <div class="score-container">
+                <div class="score-item">
+                    <div class="score-label">Coins</div>
+                    <div class="score-value" data-model-id="coins-display">0</div>
+                </div>
+                <div class="score-item">
+                    <div class="score-label">Star Bonus</div>
+                    <div class="score-value" data-model-id="bonus-display">0</div>
+                </div>
+                <div class="score-item">
+                    <div class="score-label">Total Score</div>
+                    <div class="score-value" data-model-id="total-score">0</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Debug Panel -->
+        <div class="debug-panel">
+            <h3>🔧 Debug Panel</h3>
+            
+            <div class="debug-section">
+                <strong>Game State:</strong>
+                <pre id="game-state">Loading...</pre>
+            </div>
+            
+            <div class="debug-section">
+                <strong>Storyline Variables:</strong>
+                <pre id="sl-vars">Loading...</pre>
+            </div>
+            
+            <div class="debug-section">
+                <strong>Actions:</strong><br>
+                <button class="debug-button" onclick="debugRefresh()">Refresh</button>
+                <button class="debug-button" onclick="debugForceSync()">Force Sync</button>
+                <button class="debug-button" onclick="debugShowHistory()">Show History</button>
+                <button class="debug-button" onclick="debugClearStorage()">Clear Storage</button>
+            </div>
+            
+            <div class="debug-section">
+                <strong>Console Log:</strong>
+                <div id="debug-log" style="max-height: 200px; overflow-y: auto; font-size: 10px;"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Screen Reader Announcements -->
+    <div data-model-id="ui-feedback" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+    
+    <!-- Load game initialization -->
+    <script src="calcy-init.js"></script>
+    
+    <script>
+        // Development utilities
+        function restartGame() {
+            if (window.CalcyGame) {
+                window.CalcyGame.restart();
+                updateDebugPanel();
+            }
+        }
+        
+        function debugRefresh() {
+            updateDebugPanel();
+        }
+        
+        function debugForceSync() {
+            if (window.CalcyGame?.dev) {
+                window.CalcyGame.dev.forceSync();
+                updateDebugPanel();
+            }
+        }
+        
+        function debugShowHistory() {
+            if (window.CalcyGame?.dev) {
+                const history = window.CalcyGame.dev.getHistory();
+                console.log('Game History:', history);
+                alert('History logged to console');
+            }
+        }
+        
+        function debugClearStorage() {
+            // Clear all Storyline simulation variables
+            Object.keys(sessionStorage).forEach(key => {
+                if (key.startsWith('SL_')) {
+                    sessionStorage.removeItem(key);
+                }
+            });
+            updateDebugPanel();
+        }
+        
+        function updateDebugPanel() {
+            // Update game state display
+            const gameState = window.CalcyGame?.getState();
+            document.getElementById('game-state').textContent = 
+                gameState ? JSON.stringify(gameState, null, 2) : 'Not available';
+            
+            // Update simulated Storyline variables
+            const slVars = {};
+            Object.keys(sessionStorage).forEach(key => {
+                if (key.startsWith('SL_')) {
+                    const varName = key.substring(3);
+                    slVars[varName] = JSON.parse(sessionStorage.getItem(key));
+                }
+            });
+            document.getElementById('sl-vars').textContent = JSON.stringify(slVars, null, 2);
+        }
+        
+        // Capture console logs for debug panel
+        const originalLog = console.log;
+        const logMessages = [];
+        console.log = function(...args) {
+            originalLog.apply(console, args);
+            logMessages.push(args.join(' '));
+            if (logMessages.length > 20) logMessages.shift();
+            
+            const logElement = document.getElementById('debug-log');
+            if (logElement) {
+                logElement.innerHTML = logMessages.map(msg => `<div>${msg}</div>`).join('');
+                logElement.scrollTop = logElement.scrollHeight;
+            }
+        };
+        
+        // Update debug panel periodically
+        setInterval(updateDebugPanel, 2000);
+        
+        // Initial debug panel update
+        setTimeout(updateDebugPanel, 1000);
+        
+        // Mock GetPlayer for development
+        if (typeof GetPlayer === 'undefined') {
+            console.log('[DEV] Creating mock GetPlayer for development');
+            window.GetPlayer = function() {
+                return {
+                    GetVar: function(name) {
+                        const stored = sessionStorage.getItem(`SL_${name}`);
+                        return stored ? JSON.parse(stored) : '';
+                    },
+                    SetVar: function(name, value) {
+                        sessionStorage.setItem(`SL_${name}`, JSON.stringify(value));
+                        console.log(`[MOCK SL] Set ${name} = ${value}`);
+                    }
+                };
+            };
+        }
+    </script>
+</body>
+</html>

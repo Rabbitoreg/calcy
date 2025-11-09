@@ -1,0 +1,13 @@
+{
+  "name": "gameboard2025",
+  "version": "1.0.0",
+  "description": "GameBoard2025 - Calcy Math Dice Game for Articulate Storyline",
+  "main": "story.html",
+  "scripts": {
+    "build": "echo 'Static build - no build process required'",
+    "start": "echo 'Static site - use local server to preview'"
+  },
+  "keywords": ["storyline", "math-game", "calcy", "education"],
+  "author": "",
+  "license": "ISC"
+}
